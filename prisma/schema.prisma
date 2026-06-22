@@ -69,6 +69,8 @@ model TimeEntry {
   hadLunch     Boolean   @default(false)
   workedHours  Float?
   earnedAmount Float?
+  clockInPhoto  String?
+  clockOutPhoto String?
   createdAt    DateTime  @default(now())
 
   @@unique([userId, date])

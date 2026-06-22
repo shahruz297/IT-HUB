@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 import {
   LayoutDashboard,
   Users,
@@ -15,6 +16,9 @@ import {
   LogOut,
   HardHat,
   History,
+  Camera,
+  MoreHorizontal,
+  ChevronDown,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { logoutAction } from "@/lib/actions";
@@ -29,11 +33,16 @@ const adminNav: NavItem[] = [
   { href: "/admin", label: "Панель управления", icon: <LayoutDashboard className="h-5 w-5" /> },
   { href: "/admin/users", label: "Сотрудники", icon: <Users className="h-5 w-5" /> },
   { href: "/admin/materials", label: "Материалы", icon: <Package className="h-5 w-5" /> },
-  { href: "/admin/routes", label: "Точки загрузки (А)", icon: <Route className="h-5 w-5" /> },
-  { href: "/admin/destinations", label: "Точки доставки (Б)", icon: <MapPin className="h-5 w-5" /> },
+  
   { href: "/reports", label: "Отчёты", icon: <FileText className="h-5 w-5" /> },
   { href: "/analytics", label: "Аналитика", icon: <BarChart3 className="h-5 w-5" /> },
   { href: "/salary", label: "Зарплата", icon: <Wallet className="h-5 w-5" /> },
+];
+
+const moreNav: NavItem[] = [
+  { href: "/admin/routes", label: "Точки загрузки (А)", icon: <Route className="h-4 w-4" /> },
+  { href: "/admin/destinations", label: "Точки доставки (Б)", icon: <MapPin className="h-4 w-4" /> },
+  { href: "/admin/attendance", label: "Контроль смен", icon: <Camera className="h-5 w-5" /> },
 ];
 
 const driverNav: NavItem[] = [
@@ -49,7 +58,24 @@ interface SidebarProps {
 
 export function Sidebar({ userName, userRole }: SidebarProps) {
   const pathname = usePathname();
-  const nav = userRole === "ADMIN" ? adminNav : driverNav;
+  const isAdmin = userRole === "ADMIN";
+  const nav = isAdmin ? adminNav : driverNav;
+
+  const moreIsActive = moreNav.some(
+    (item) => pathname === item.href || pathname.startsWith(item.href)
+  );
+  const [moreOpen, setMoreOpen] = useState(moreIsActive);
+
+  useEffect(() => {
+    if (moreIsActive) setMoreOpen(true);
+  }, [moreIsActive]);
+
+  function isNavActive(href: string) {
+    if (href === "/admin" || href === "/driver") {
+      return pathname === href;
+    }
+    return pathname === href || pathname.startsWith(href);
+  }
 
   return (
     <aside className="fixed left-0 top-0 z-40 flex h-screen w-64 flex-col border-r border-white/10 bg-black/40 backdrop-blur-2xl">
@@ -58,40 +84,85 @@ export function Sidebar({ userName, userRole }: SidebarProps) {
           <HardHat className="h-5 w-5 text-yellow-300" />
         </div>
         <div>
-          <h1 className="text-sm font-bold text-white tracking-wide">АсфальтПро</h1>
+          <h1 className="text-sm font-bold text-white tracking-wide">IT-Hub</h1>
           <p className="text-xs text-zinc-500">Управление логистикой</p>
         </div>
       </div>
 
       <nav className="flex-1 space-y-1 px-3 py-4 overflow-y-auto">
-        {nav.map((item) => {
-          const isActive =
-            pathname === item.href ||
-            (item.href === "/driver"
-              ? pathname === "/driver"
-              : pathname.startsWith(item.href));
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
+        {nav.map((item) => (
+          <Link
+            key={item.href}
+            href={item.href}
+            className={cn(
+              "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-200",
+              isNavActive(item.href)
+                ? "bg-blue-500/15 text-blue-400 border border-blue-500/20"
+                : "text-zinc-400 hover:text-white hover:bg-white/5"
+            )}
+          >
+            {item.icon}
+            {item.label}
+          </Link>
+        ))}
+
+        {isAdmin && (
+          <div className="pt-1">
+            <button
+              type="button"
+              onClick={() => setMoreOpen((open) => !open)}
               className={cn(
-                "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-200",
-                isActive
+                "flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-200",
+                moreIsActive
                   ? "bg-blue-500/15 text-blue-400 border border-blue-500/20"
                   : "text-zinc-400 hover:text-white hover:bg-white/5"
               )}
             >
-              {item.icon}
-              {item.label}
-            </Link>
-          );
-        })}
+              <span className="flex items-center gap-3">
+                <MoreHorizontal className="h-5 w-5" />
+                Ещё
+              </span>
+              <ChevronDown
+                className={cn(
+                  "h-4 w-4 transition-transform duration-200",
+                  moreOpen && "rotate-180"
+                )}
+              />
+            </button>
+
+            {moreOpen && (
+              <div className="mt-1 ml-3 pl-3 border-l border-white/10 space-y-1">
+                {moreNav.map((item) => (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className={cn(
+                      "flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-all duration-200",
+                      isNavActive(item.href)
+                        ? "bg-blue-500/10 text-blue-400"
+                        : "text-zinc-500 hover:text-white hover:bg-white/5"
+                    )}
+                  >
+                    {item.icon}
+                    {item.label}
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
       </nav>
 
       <div className="border-t border-white/10 p-4">
         <div className="mb-3 px-2">
           <p className="text-sm font-medium text-white truncate">{userName}</p>
-          <p className="text-xs text-zinc-500 truncate">{userRole === "ADMIN" ? "Администратор" : userRole === "HOURLY" ? "Почасовой водитель" : "Рейсовый водитель"}</p>
+          <p className="text-xs text-zinc-500 truncate">
+            {userRole === "ADMIN"
+              ? "Администратор"
+              : userRole === "HOURLY"
+                ? "Почасовой водитель"
+                : "Рейсовый водитель"}
+          </p>
         </div>
         <form action={logoutAction}>
           <button

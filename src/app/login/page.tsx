@@ -31,14 +31,14 @@ export default function LoginPage() {
           <div className="inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-500 to-blue-700 mb-4 shadow-lg shadow-blue-500/30">
             <HardHat className="h-8 w-8 text-yellow-300" />
           </div>
-          <h1 className="text-3xl font-bold text-white tracking-tight">АсфальтПро</h1>
+          <h1 className="text-3xl font-bold text-white tracking-tight">IT-Hub</h1>
           <p className="text-zinc-400 mt-2">Система управления логистикой</p>
         </div>
 
         <div className="rounded-2xl border border-white/10 bg-white/[0.03] backdrop-blur-2xl p-8 shadow-2xl">
           <h2 className="text-xl font-semibold text-white mb-6">Вход в систему</h2>
 
-          <form action={handleSubmit} className="space-y-4">
+          <form id="login-form" action={handleSubmit} className="space-y-4">
             <Input
               name="login"
               label="Логин"
@@ -73,10 +73,34 @@ export default function LoginPage() {
             </Button>
           </form>
 
-          <div className="mt-6 pt-6 border-t border-white/10">
-            <p className="text-xs text-zinc-500 text-center">
-              Демо: admin / admin123
-            </p>
+          <div className="mt-6 pt-6 border-t border-white/10 space-y-3">
+            <p className="text-xs text-zinc-500 text-center">Демо-аккаунты (нажмите, чтобы подставить)</p>
+            <div className="space-y-2 text-xs">
+              {[
+                { login: "admin", password: "admin123", label: "Админ" },
+                { login: "driver_hourly", password: "driver1", label: "Почасовой — Алексей" },
+                { login: "driver_hourly2", password: "driver1", label: "Почасовой — Дмитрий" },
+                { login: "driver_trip", password: "driver2", label: "Рейсовый — Сергей" },
+                { login: "driver_trip2", password: "driver2", label: "Рейсовый — Нурлан" },
+              ].map((acc) => (
+                <button
+                  key={acc.login}
+                  type="button"
+                  onClick={() => {
+                    const form = document.getElementById("login-form") as HTMLFormElement;
+                    (form.elements.namedItem("login") as HTMLInputElement).value = acc.login;
+                    (form.elements.namedItem("password") as HTMLInputElement).value = acc.password;
+                    setError("");
+                  }}
+                  className="w-full rounded-lg border border-white/10 bg-white/[0.02] px-3 py-2 text-left hover:border-blue-500/30 hover:bg-blue-500/5 transition-all"
+                >
+                  <span className="text-zinc-300 font-medium">{acc.label}</span>
+                  <span className="text-zinc-500 ml-2">
+                    {acc.login} / {acc.password}
+                  </span>
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       </div>

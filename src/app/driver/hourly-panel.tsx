@@ -1,12 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { clockInAction, clockOutAction } from "@/lib/actions";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { PhotoCapture } from "@/components/driver/photo-capture";
 import { formatCurrency, formatDateTime, formatDate } from "@/lib/utils";
 import { MonthlySummaryBanner } from "@/components/driver/monthly-summary-banner";
-import { Clock, Play, Square, Utensils, Loader2 } from "lucide-react";
+import { Clock, Play, Square, Utensils } from "lucide-react";
 
 interface TimeEntry {
   id: string;
@@ -39,33 +41,34 @@ export function HourlyDriverPanel({
   recentEntries,
   monthlySummary,
 }: HourlyDriverPanelProps) {
-  const [loading, setLoading] = useState(false);
+  const router = useRouter();
   const [error, setError] = useState("");
-  const [showLunchForm, setShowLunchForm] = useState(false);
+  const [showClockInPhoto, setShowClockInPhoto] = useState(false);
+  const [showClockOutForm, setShowClockOutForm] = useState(false);
   const [result, setResult] = useState<{ workedHours: number; earnedAmount: number } | null>(null);
 
   const isShiftOpen = todayEntry && !todayEntry.clockOut;
   const isShiftClosed = todayEntry && todayEntry.clockOut;
 
-  async function handleClockIn() {
-    setLoading(true);
+  async function handleClockIn(formData: FormData) {
     setError("");
-    const res = await clockInAction();
-    if (res?.error) setError(res.error);
-    setLoading(false);
+    const res = await clockInAction(formData);
+    if (res?.error) return res;
+    setShowClockInPhoto(false);
+    router.refresh();
+    return res;
   }
 
   async function handleClockOut(formData: FormData) {
-    setLoading(true);
     setError("");
     const res = await clockOutAction(formData);
-    if (res?.error) {
-      setError(res.error);
-    } else if (res?.success) {
+    if (res?.error) return res;
+    if (res?.success) {
       setResult({ workedHours: res.workedHours!, earnedAmount: res.earnedAmount! });
-      setShowLunchForm(false);
+      setShowClockOutForm(false);
+      router.refresh();
     }
-    setLoading(false);
+    return res;
   }
 
   return (
@@ -95,23 +98,30 @@ export function HourlyDriverPanel({
           </CardTitle>
         </CardHeader>
         <CardContent>
-          {!todayEntry && (
+          {!todayEntry && !showClockInPhoto && (
             <div className="text-center py-8">
-              <p className="text-zinc-400 mb-6">Смена ещё не открыта</p>
-              <Button size="lg" onClick={handleClockIn} disabled={loading}>
-                {loading ? (
-                  <Loader2 className="h-5 w-5 animate-spin" />
-                ) : (
-                  <>
-                    <Play className="h-5 w-5" />
-                    Пришёл на работу
-                  </>
-                )}
+              <p className="text-zinc-400 mb-2">Смена ещё не открыта</p>
+              <p className="text-xs text-zinc-500 mb-6">
+                Для открытия смены нужно сделать фото на объекте
+              </p>
+              <Button size="lg" onClick={() => setShowClockInPhoto(true)}>
+                <Play className="h-5 w-5" />
+                Пришёл на работу
               </Button>
             </div>
           )}
 
-          {isShiftOpen && !showLunchForm && (
+          {!todayEntry && showClockInPhoto && (
+            <PhotoCapture
+              label="Фото при приходе"
+              hint="Сфотографируйте себя или коллегу на рабочем объекте"
+              onSubmit={handleClockIn}
+              submitLabel="Подтвердить приход"
+              onCancel={() => setShowClockInPhoto(false)}
+            />
+          )}
+
+          {isShiftOpen && !showClockOutForm && (
             <div className="text-center py-8">
               <div className="inline-flex items-center gap-2 rounded-full bg-emerald-500/10 border border-emerald-500/20 px-4 py-2 mb-4">
                 <div className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
@@ -123,8 +133,7 @@ export function HourlyDriverPanel({
               <Button
                 size="lg"
                 variant="secondary"
-                onClick={() => setShowLunchForm(true)}
-                disabled={loading}
+                onClick={() => setShowClockOutForm(true)}
               >
                 <Square className="h-5 w-5" />
                 Ушёл с работы
@@ -132,12 +141,14 @@ export function HourlyDriverPanel({
             </div>
           )}
 
-          {isShiftOpen && showLunchForm && (
-            <div className="py-4">
-              <p className="text-white font-medium mb-4 text-center">
-                Вы обедали сегодня?
-              </p>
-              <form action={handleClockOut} className="space-y-4">
+          {isShiftOpen && showClockOutForm && (
+            <PhotoCapture
+              label="Фото при уходе"
+              hint="Сфотографируйте себя или коллегу перед закрытием смены"
+              onSubmit={handleClockOut}
+              submitLabel="Закрыть смену"
+              onCancel={() => setShowClockOutForm(false)}
+              extraFields={
                 <label className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.02] p-4 cursor-pointer hover:border-blue-500/30 transition-all">
                   <input
                     type="checkbox"
@@ -151,25 +162,8 @@ export function HourlyDriverPanel({
                     </span>
                   </div>
                 </label>
-                <div className="flex gap-3">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    className="flex-1"
-                    onClick={() => setShowLunchForm(false)}
-                  >
-                    Отмена
-                  </Button>
-                  <Button type="submit" className="flex-1" disabled={loading}>
-                    {loading ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      "Закрыть смену"
-                    )}
-                  </Button>
-                </div>
-              </form>
-            </div>
+              }
+            />
           )}
 
           {isShiftClosed && (

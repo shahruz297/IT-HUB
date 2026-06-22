@@ -13,7 +13,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "АсфальтПро — Управление логистикой",
+  title: "IT-Hub — Управление логистикой",
   description: "Система управления перевозками асфальта и материалов",
 };
 

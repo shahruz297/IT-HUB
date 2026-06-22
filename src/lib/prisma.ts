@@ -4,7 +4,10 @@ import path from "path";
 
 const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined;
+  prismaSchemaTag: string | undefined;
 };
+
+const SCHEMA_TAG = "v3-clock-photos";
 
 function getDatabaseUrl(): string {
   const envUrl = process.env.DATABASE_URL;
@@ -23,8 +26,12 @@ function createPrismaClient() {
   return new PrismaClient({ adapter });
 }
 
-export const prisma = globalForPrisma.prisma ?? createPrismaClient();
+export const prisma =
+  globalForPrisma.prismaSchemaTag === SCHEMA_TAG && globalForPrisma.prisma
+    ? globalForPrisma.prisma
+    : createPrismaClient();
 
 if (process.env.NODE_ENV !== "production") {
   globalForPrisma.prisma = prisma;
+  globalForPrisma.prismaSchemaTag = SCHEMA_TAG;
 }

@@ -17,6 +17,7 @@ import {
   calculateWorkedHours,
 } from "@/lib/calculations";
 import { startOfDay } from "@/lib/utils";
+import { getPhotoFromForm, saveClockPhoto } from "@/lib/upload-photo";
 import type { AdjustmentType, Role } from "@/generated/prisma/client";
 
 export async function loginAction(formData: FormData) {
@@ -155,10 +156,15 @@ export async function createDestinationAction(formData: FormData) {
   return { success: true };
 }
 
-export async function clockInAction() {
+export async function clockInAction(formData: FormData) {
   const session = await requireSession();
   if (session.role !== "HOURLY") {
     return { error: "Доступно только для почасовых водителей" };
+  }
+
+  const photo = getPhotoFromForm(formData);
+  if (!photo) {
+    return { error: "Сделайте фото для подтверждения прихода" };
   }
 
   const today = startOfDay();
@@ -170,15 +176,29 @@ export async function clockInAction() {
     return { error: "Смена уже открыта сегодня" };
   }
 
-  await prisma.timeEntry.create({
-    data: {
-      userId: session.id,
-      date: today,
-      clockIn: new Date(),
-    },
-  });
+  let clockInPhoto: string;
+  try {
+    clockInPhoto = await saveClockPhoto(photo, "in");
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "Ошибка загрузки фото" };
+  }
+
+  try {
+    await prisma.timeEntry.create({
+      data: {
+        userId: session.id,
+        date: today,
+        clockIn: new Date(),
+        clockInPhoto,
+      },
+    });
+  } catch (e) {
+    console.error("clockInAction error:", e);
+    return { error: "Не удалось сохранить смену. Перезапустите сервер (npm run dev)" };
+  }
 
   revalidatePath("/driver");
+  revalidatePath("/admin/attendance");
   return { success: true };
 }
 
@@ -189,6 +209,11 @@ export async function clockOutAction(formData: FormData) {
   }
 
   const hadLunch = formData.get("hadLunch") === "on";
+  const photo = getPhotoFromForm(formData);
+  if (!photo) {
+    return { error: "Сделайте фото для подтверждения ухода" };
+  }
+
   const today = startOfDay();
 
   const entry = await prisma.timeEntry.findUnique({
@@ -205,12 +230,25 @@ export async function clockOutAction(formData: FormData) {
   const hourlyRate = entry.user.hourlyRate || 0;
   const earnedAmount = calculateHourlyEarnings(workedHours, hourlyRate);
 
-  await prisma.timeEntry.update({
-    where: { id: entry.id },
-    data: { clockOut, hadLunch, workedHours, earnedAmount },
-  });
+  let clockOutPhoto: string;
+  try {
+    clockOutPhoto = await saveClockPhoto(photo, "out");
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "Ошибка загрузки фото" };
+  }
+
+  try {
+    await prisma.timeEntry.update({
+      where: { id: entry.id },
+      data: { clockOut, hadLunch, workedHours, earnedAmount, clockOutPhoto },
+    });
+  } catch (e) {
+    console.error("clockOutAction error:", e);
+    return { error: "Не удалось закрыть смену. Перезапустите сервер (npm run dev)" };
+  }
 
   revalidatePath("/driver");
+  revalidatePath("/admin/attendance");
   return { success: true, workedHours, earnedAmount };
 }
 
