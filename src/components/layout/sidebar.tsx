@@ -1,0 +1,108 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import {
+  LayoutDashboard,
+  Users,
+  Package,
+  Route,
+  MapPin,
+  Truck,
+  FileText,
+  BarChart3,
+  Wallet,
+  LogOut,
+  HardHat,
+  History,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
+import { logoutAction } from "@/lib/actions";
+
+interface NavItem {
+  href: string;
+  label: string;
+  icon: React.ReactNode;
+}
+
+const adminNav: NavItem[] = [
+  { href: "/admin", label: "Панель управления", icon: <LayoutDashboard className="h-5 w-5" /> },
+  { href: "/admin/users", label: "Сотрудники", icon: <Users className="h-5 w-5" /> },
+  { href: "/admin/materials", label: "Материалы", icon: <Package className="h-5 w-5" /> },
+  { href: "/admin/routes", label: "Точки загрузки (А)", icon: <Route className="h-5 w-5" /> },
+  { href: "/admin/destinations", label: "Точки доставки (Б)", icon: <MapPin className="h-5 w-5" /> },
+  { href: "/reports", label: "Отчёты", icon: <FileText className="h-5 w-5" /> },
+  { href: "/analytics", label: "Аналитика", icon: <BarChart3 className="h-5 w-5" /> },
+  { href: "/salary", label: "Зарплата", icon: <Wallet className="h-5 w-5" /> },
+];
+
+const driverNav: NavItem[] = [
+  { href: "/driver", label: "Моя смена", icon: <Truck className="h-5 w-5" /> },
+  { href: "/driver/earnings", label: "Мой заработок", icon: <Wallet className="h-5 w-5" /> },
+  { href: "/driver/history", label: "История", icon: <History className="h-5 w-5" /> },
+];
+
+interface SidebarProps {
+  userName: string;
+  userRole: string;
+}
+
+export function Sidebar({ userName, userRole }: SidebarProps) {
+  const pathname = usePathname();
+  const nav = userRole === "ADMIN" ? adminNav : driverNav;
+
+  return (
+    <aside className="fixed left-0 top-0 z-40 flex h-screen w-64 flex-col border-r border-white/10 bg-black/40 backdrop-blur-2xl">
+      <div className="flex items-center gap-3 px-6 py-6 border-b border-white/10">
+        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-blue-500 to-blue-700">
+          <HardHat className="h-5 w-5 text-yellow-300" />
+        </div>
+        <div>
+          <h1 className="text-sm font-bold text-white tracking-wide">АсфальтПро</h1>
+          <p className="text-xs text-zinc-500">Управление логистикой</p>
+        </div>
+      </div>
+
+      <nav className="flex-1 space-y-1 px-3 py-4 overflow-y-auto">
+        {nav.map((item) => {
+          const isActive =
+            pathname === item.href ||
+            (item.href === "/driver"
+              ? pathname === "/driver"
+              : pathname.startsWith(item.href));
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={cn(
+                "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-200",
+                isActive
+                  ? "bg-blue-500/15 text-blue-400 border border-blue-500/20"
+                  : "text-zinc-400 hover:text-white hover:bg-white/5"
+              )}
+            >
+              {item.icon}
+              {item.label}
+            </Link>
+          );
+        })}
+      </nav>
+
+      <div className="border-t border-white/10 p-4">
+        <div className="mb-3 px-2">
+          <p className="text-sm font-medium text-white truncate">{userName}</p>
+          <p className="text-xs text-zinc-500 truncate">{userRole === "ADMIN" ? "Администратор" : userRole === "HOURLY" ? "Почасовой водитель" : "Рейсовый водитель"}</p>
+        </div>
+        <form action={logoutAction}>
+          <button
+            type="submit"
+            className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm text-zinc-400 hover:text-red-400 hover:bg-red-500/10 transition-all"
+          >
+            <LogOut className="h-4 w-4" />
+            Выйти
+          </button>
+        </form>
+      </div>
+    </aside>
+  );
+}

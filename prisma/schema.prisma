@@ -1,0 +1,103 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+enum Role {
+  ADMIN
+  HOURLY
+  TRIP
+}
+
+enum AdjustmentType {
+  ADVANCE
+  FINE
+  BONUS
+}
+
+model User {
+  id                String             @id @default(cuid())
+  login             String             @unique
+  password          String
+  name              String
+  role              Role
+  hourlyRate        Float?
+  vehicleInfo       String?
+  createdAt         DateTime           @default(now())
+  timeEntries       TimeEntry[]
+  tripEntries       TripEntry[]
+  salaryAdjustments SalaryAdjustment[]
+}
+
+model MaterialType {
+  id             String          @id @default(cuid())
+  name           String
+  pricePerTrip   Float
+  active         Boolean         @default(true)
+  routeTemplates RouteTemplate[]
+  tripEntries    TripEntry[]
+}
+
+model RouteTemplate {
+  id             String       @id @default(cuid())
+  name           String
+  fromPoint      String
+  materialTypeId String
+  materialType   MaterialType @relation(fields: [materialTypeId], references: [id])
+  active         Boolean      @default(true)
+  tripEntries    TripEntry[]
+}
+
+model DestinationPoint {
+  id          String      @id @default(cuid())
+  name        String
+  active      Boolean     @default(true)
+  tripEntries TripEntry[]
+}
+
+model TimeEntry {
+  id           String    @id @default(cuid())
+  userId       String
+  user         User      @relation(fields: [userId], references: [id])
+  date         DateTime
+  clockIn      DateTime
+  clockOut     DateTime?
+  hadLunch     Boolean   @default(false)
+  workedHours  Float?
+  earnedAmount Float?
+  createdAt    DateTime  @default(now())
+
+  @@unique([userId, date])
+}
+
+model TripEntry {
+  id                 String            @id @default(cuid())
+  userId             String
+  user               User              @relation(fields: [userId], references: [id])
+  date               DateTime
+  materialTypeId     String
+  materialType       MaterialType      @relation(fields: [materialTypeId], references: [id])
+  routeTemplateId    String?
+  routeTemplate      RouteTemplate?    @relation(fields: [routeTemplateId], references: [id])
+  destinationPointId String?
+  destinationPoint   DestinationPoint? @relation(fields: [destinationPointId], references: [id])
+  toPoint            String
+  tripCount          Int
+  earnedAmount       Float
+  createdAt          DateTime          @default(now())
+}
+
+model SalaryAdjustment {
+  id        String         @id @default(cuid())
+  userId    String
+  user      User           @relation(fields: [userId], references: [id])
+  type      AdjustmentType
+  amount    Float
+  date      DateTime
+  note      String?
+  createdAt DateTime       @default(now())
+}
