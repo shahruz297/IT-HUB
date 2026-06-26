@@ -24,7 +24,7 @@ export function DateFilter({ from, to }: DateFilterProps) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex items-end gap-3">
+    <form onSubmit={handleSubmit} className="flex flex-wrap items-end gap-3">
       <Input
         name="from"
         type="date"
