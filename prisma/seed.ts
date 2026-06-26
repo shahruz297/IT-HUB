@@ -1,23 +1,25 @@
 import "dotenv/config";
-import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
+import { PrismaLibSql } from "@prisma/adapter-libsql";
 import { PrismaClient } from "../src/generated/prisma/client";
 import bcrypt from "bcryptjs";
 import path from "path";
 
-function getDatabaseUrl(): string {
-  const envUrl = process.env.DATABASE_URL;
-  if (envUrl?.startsWith("file:")) {
-    const relativePath = envUrl.replace("file:", "");
-    const absolutePath = path.isAbsolute(relativePath)
-      ? relativePath
-      : path.join(process.cwd(), relativePath);
-    return `file:${absolutePath}`;
+function createPrismaClient() {
+  const url = process.env.TURSO_DATABASE_URL;
+  const authToken = process.env.TURSO_AUTH_TOKEN;
+
+  if (!url) {
+    throw new Error("TURSO_DATABASE_URL is not defined in environment variables!");
   }
-  return `file:${path.join(process.cwd(), "dev.db")}`;
+
+  const adapter = new PrismaLibSql({
+    url,
+    authToken,
+  });
+  return new PrismaClient({ adapter });
 }
 
-const adapter = new PrismaBetterSqlite3({ url: getDatabaseUrl() });
-const prisma = new PrismaClient({ adapter });
+const prisma = createPrismaClient();
 
 function startOfDay(daysAgo = 0): Date {
   const d = new Date();
